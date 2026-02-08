@@ -51,3 +51,8 @@ INSERT INTO visits VALUES (default, 7, '2013-01-01', 'rabies shot');
 INSERT INTO visits VALUES (default, 8, '2013-01-02', 'rabies shot');
 INSERT INTO visits VALUES (default, 8, '2013-01-03', 'neutered');
 INSERT INTO visits VALUES (default, 7, '2013-01-04', 'spayed');
+
+-- Feature Flags
+INSERT INTO feature_flags (name, enabled, globally_disabled, rollout_percentage, description, created_at, updated_at) VALUES ('add-pet-feature', true, false, 0, 'Enable add new pet functionality', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP());
+INSERT INTO feature_flags (name, enabled, globally_disabled, rollout_percentage, description, created_at, updated_at) VALUES ('owner-search-feature', true, false, 0, 'Enable owner search functionality', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP());
+INSERT INTO feature_flags (name, enabled, globally_disabled, rollout_percentage, description, created_at, updated_at) VALUES ('add-visit-feature', true, false, 0, 'Enable add visit functionality', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP());

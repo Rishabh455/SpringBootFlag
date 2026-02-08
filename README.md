@@ -1,173 +1,379 @@
-# Spring PetClinic Sample Application [![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml)[![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/gradle-build.yml)
+# Spring PetClinic Sample Application
 
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/spring-projects/spring-petclinic) [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=7517918)
+[![Build Status](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml/badge.svg)](https://github.com/spring-projects/spring-petclinic/actions/workflows/maven-build.yml)
 
-## Understanding the Spring Petclinic application with a few diagrams
+This is a customized version of the Spring PetClinic application that demonstrates a production-ready feature flag system. The implementation allows for controlled feature rollouts, A/B testing, and user targeting without relying on third-party libraries.
 
-See the presentation here:  
-[Spring Petclinic Sample Application (legacy slides)](https://speakerdeck.com/michaelisvy/spring-petclinic-sample-application?slide=20)
+## Getting Started
 
-> **Note:** These slides refer to a legacy, pre–Spring Boot version of Petclinic and may not reflect the current Spring Boot–based implementation.  
-> For up-to-date information, please refer to this repository and its documentation.
+### Prerequisites
 
+Before running the application, make sure you have:
+- **Java 17 or newer** (JDK, not just JRE)
+- **Git** (for cloning the repository)
+- **Maven** (optional - the project includes a Maven wrapper)
 
-## Run Petclinic locally
+### Running the Application
 
-Spring Petclinic is a [Spring Boot](https://spring.io/guides/gs/spring-boot) application built using [Maven](https://spring.io/guides/gs/maven/) or [Gradle](https://spring.io/guides/gs/gradle/).
-Java 17 or later is required for the build, and the application can run with Java 17 or newer.
+1. **Clone the repository** (if you haven't already):
+   ```bash
+   git clone https://github.com/spring-projects/spring-petclinic.git
+   cd spring-petclinic
+   ```
 
-You first need to clone the project locally:
+2. **Start the application** using the Maven wrapper:
 
-```bash
-git clone https://github.com/spring-projects/spring-petclinic.git
-cd spring-petclinic
+   On Windows:
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   On macOS/Linux:
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+3. **Access the application**:
+   - Main application: http://localhost:8080
+   - API documentation (Swagger UI): http://localhost:8080/swagger-ui/index.html
+   - H2 Database console: http://localhost:8080/h2-console
+
+The application uses an in-memory H2 database that's automatically populated with sample data on startup. No additional configuration is needed for basic usage.
+
+### Running in Your IDE
+
+You can also run the application directly from your IDE:
+- **IntelliJ IDEA**: Right-click on `PetClinicApplication.java` and select "Run"
+- **Eclipse/STS**: Right-click on the project → Run As → Java Application
+- **VS Code**: Use the Spring Boot Dashboard extension
+
+## Feature Flag System
+
+### Overview
+
+This project includes a custom-built feature flag system that enables controlled rollouts of new features. The system was designed with the following goals in mind:
+
+- **Zero external dependencies** - No third-party feature flag libraries
+- **Production-ready** - Supports gradual rollouts, user targeting, and kill switches
+- **Developer-friendly** - Simple annotation-based API
+- **Transparent** - Full visibility through REST API and Swagger UI
+
+### Design Decisions
+
+Several key decisions were made during implementation:
+
+1. **No External Libraries**: Rather than using FF4J, Togglz, or similar frameworks, we built a lightweight system tailored to our needs. This reduces dependencies and gives us full control over the implementation.
+
+2. **Annotation-Based Approach**: Features are protected using the `@FeatureToggle` annotation, which integrates seamlessly with Spring AOP. This keeps feature flag logic separate from business logic.
+
+3. **Deterministic Rollouts**: Percentage-based rollouts use SHA-256 hashing of user identifiers. This ensures that a specific user always gets a consistent experience (no flickering between enabled/disabled states).
+
+4. **Fail-Safe Defaults**: If a feature flag doesn't exist in the database, it defaults to disabled. This prevents accidental feature exposure.
+
+5. **User Identification**: The system can extract user identifiers from method parameters (when specified in the annotation) or from the `X-User-Id` HTTP header. This provides flexibility for different use cases.
+
+6. **No Authentication on Management API**: The feature flag management endpoints are intentionally unauthenticated for this demo. In production, you'd want to add proper authentication and authorization.
+
+### Implemented Features
+
+The following features in the PetClinic application are controlled by feature flags:
+
+| Feature | Flag Name | Controller/Service | What It Controls |
+|---------|-----------|-------------------|------------------|
+| **Add New Pet** | `add-pet-feature` | `PetController.java` (lines 100, 108) | Allows owners to add new pets to their profile. When disabled, the "Add Pet" form and submission are blocked. |
+| **Add Visit** | `add-visit-feature` | `VisitController.java` (lines 86, 94) | Enables scheduling vet visits for pets. When disabled, users cannot create new visit records. |
+| **Owner Search** | `owner-search-feature` | `OwnerSearchService.java` (line 19) | Controls the owner search functionality. When disabled, the search feature returns no results. |
+
+Each feature can be independently enabled/disabled, rolled out to a percentage of users, or targeted to specific users via whitelist/blacklist.
+
+## API Documentation
+
+### Base URL
+
+All feature flag management endpoints are available at:
 ```
-If you are using Maven, you can start the application on the command-line as follows:
-
-```bash
-./mvnw spring-boot:run
-```
-With Gradle, the command is as follows:
-
-```bash
-./gradlew bootRun
+http://localhost:8080/api/feature-flags
 ```
 
-You can then access the Petclinic at <http://localhost:8080/>.
+### Interactive Documentation
 
-<img width="1042" alt="petclinic-screenshot" src="https://cloud.githubusercontent.com/assets/838318/19727082/2aee6d6c-9b8e-11e6-81fe-e889a5ddfded.png">
+The easiest way to explore and test the API is through **Swagger UI**:
+- URL: http://localhost:8080/swagger-ui/index.html
+- Look for the "Feature Flags" section
+- You can try out all endpoints directly from the browser
 
-You can, of course, run Petclinic in your favorite IDE.
-See below for more details.
+### Core Endpoints
+
+#### 1. List All Feature Flags
+
+```http
+GET /api/feature-flags
+```
+
+Returns all feature flags with their current configuration.
+
+**Example Response:**
+```json
+[
+  {
+    "id": 1,
+    "name": "add-pet-feature",
+    "enabled": true,
+    "description": "Enable add new pet functionality",
+    "globallyDisabled": false,
+    "rolloutPercentage": 0,
+    "whitelistUsers": [],
+    "blacklistUsers": [],
+    "createdAt": "2026-02-08T17:00:45.488",
+    "updatedAt": "2026-02-08T17:00:45.488"
+  }
+]
+```
+
+#### 2. Get Feature Flag by Name
+
+```http
+GET /api/feature-flags/name/{name}
+```
+
+**Example:**
+```bash
+curl http://localhost:8080/api/feature-flags/name/add-pet-feature
+```
+
+#### 3. Create a New Feature Flag
+
+```http
+POST /api/feature-flags
+Content-Type: application/json
+
+{
+  "name": "new-feature-name",
+  "enabled": true,
+  "description": "Description of what this feature does"
+}
+```
+
+**PowerShell Example:**
+```powershell
+$body = @{
+    name = "new-feature-name"
+    enabled = $true
+    description = "Description of what this feature does"
+} | ConvertTo-Json
+
+Invoke-WebRequest -Uri "http://localhost:8080/api/feature-flags" `
+  -Method POST `
+  -ContentType "application/json" `
+  -Body $body `
+  -UseBasicParsing
+```
+
+#### 4. Update a Feature Flag
+
+```http
+PUT /api/feature-flags/{id}
+Content-Type: application/json
+
+{
+  "name": "add-pet-feature",
+  "enabled": false,
+  "description": "Temporarily disabled for maintenance"
+}
+```
+
+**PowerShell Example (Disable a Feature):**
+```powershell
+$body = @{
+    name = "add-pet-feature"
+    enabled = $false
+    description = "Temporarily disabled for maintenance"
+} | ConvertTo-Json
+
+Invoke-WebRequest -Uri "http://localhost:8080/api/feature-flags/1" `
+  -Method PUT `
+  -ContentType "application/json" `
+  -Body $body `
+  -UseBasicParsing
+```
+
+#### 5. Delete a Feature Flag
+
+```http
+DELETE /api/feature-flags/{id}
+```
+
+**Example:**
+```bash
+curl -X DELETE http://localhost:8080/api/feature-flags/1
+```
+
+#### 6. Evaluate a Feature Flag for a User
+
+```http
+GET /api/feature-flags/evaluate?name={flagName}&user={userId}
+```
+
+This endpoint lets you test whether a feature would be enabled for a specific user based on the current flag configuration.
+
+**Example:**
+```bash
+curl "http://localhost:8080/api/feature-flags/evaluate?name=add-pet-feature&user=john.doe@example.com"
+```
+
+**Response:**
+```json
+{
+  "flagName": "add-pet-feature",
+  "user": "john.doe@example.com",
+  "enabled": true
+}
+```
+
+### Advanced Configuration
+
+Feature flags support several advanced targeting options:
+
+- **Rollout Percentage** (0-100): Gradually roll out features to a percentage of users
+- **Whitelist**: Specific users who always see the feature (regardless of percentage)
+- **Blacklist**: Specific users who never see the feature (overrides everything)
+- **Global Disable**: Emergency kill switch that disables the feature for everyone
+
+These can be set when creating or updating a flag:
+
+```json
+{
+  "name": "experimental-feature",
+  "enabled": true,
+  "description": "New experimental UI",
+  "rolloutPercentage": 25,
+  "whitelistUsers": ["beta-tester@example.com", "admin@example.com"],
+  "blacklistUsers": ["problematic-user@example.com"],
+  "globallyDisabled": false
+}
+```
+
+### Response Codes
+
+| Code | Meaning |
+|------|---------|
+| 200 | Success |
+| 201 | Created (for POST requests) |
+| 204 | No Content (successful deletion) |
+| 400 | Bad Request (validation error) |
+| 403 | Forbidden (feature is disabled) |
+| 404 | Not Found (flag doesn't exist) |
+| 500 | Internal Server Error |
+
+## Database Configuration
+
+By default, the application uses an **H2 in-memory database** that's created fresh each time you start the app. This is perfect for development and testing.
+
+### Using MySQL or PostgreSQL
+
+If you need a persistent database, you can switch to MySQL or PostgreSQL:
+
+1. **Start a database** using Docker:
+
+   For MySQL:
+   ```bash
+   docker run -e MYSQL_USER=petclinic -e MYSQL_PASSWORD=petclinic \
+     -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=petclinic \
+     -p 3306:3306 mysql:9.5
+   ```
+
+   For PostgreSQL:
+   ```bash
+   docker run -e POSTGRES_USER=petclinic -e POSTGRES_PASSWORD=petclinic \
+     -e POSTGRES_DB=petclinic -p 5432:5432 postgres:18.1
+   ```
+
+2. **Run the application** with the appropriate profile:
+
+   For MySQL:
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=mysql
+   ```
+
+   For PostgreSQL:
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+   ```
+
+Alternatively, use the provided `docker-compose.yml`:
+```bash
+docker compose up mysql
+# or
+docker compose up postgres
+```
 
 ## Building a Container
 
-There is no `Dockerfile` in this project. You can build a container image (if you have a docker daemon) using the Spring Boot build plugin:
+You can build a Docker container image without writing a Dockerfile:
 
 ```bash
 ./mvnw spring-boot:build-image
 ```
 
-## In case you find a bug/suggested improvement for Spring Petclinic
+This uses Spring Boot's built-in buildpack support.
 
-Our issue tracker is available [here](https://github.com/spring-projects/spring-petclinic/issues).
+## Testing
 
-## Database configuration
-
-In its default configuration, Petclinic uses an in-memory database (H2) which
-gets populated at startup with data. The h2 console is exposed at `http://localhost:8080/h2-console`,
-and it is possible to inspect the content of the database using the `jdbc:h2:mem:<uuid>` URL. The UUID is printed at startup to the console.
-
-A similar setup is provided for MySQL and PostgreSQL if a persistent database configuration is needed. Note that whenever the database type changes, the app needs to run with a different profile: `spring.profiles.active=mysql` for MySQL or `spring.profiles.active=postgres` for PostgreSQL. See the [Spring Boot documentation](https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html#howto.properties-and-configuration.set-active-spring-profiles) for more detail on how to set the active profile.
-
-You can start MySQL or PostgreSQL locally with whatever installer works for your OS or use docker:
+The project includes comprehensive tests for the feature flag system:
 
 ```bash
-docker run -e MYSQL_USER=petclinic -e MYSQL_PASSWORD=petclinic -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=petclinic -p 3306:3306 mysql:9.5
+# Run all tests
+./mvnw test
+
+# Run only feature flag tests
+./mvnw test -Dtest=FeatureFlagControllerTest
 ```
 
-or
+For integration testing during development, you can use the test applications:
+- `PetClinicIntegrationTests` - Uses H2 with Spring Boot DevTools
+- `MySqlTestApplication` - Uses Testcontainers for MySQL
+- `PostgresIntegrationTests` - Uses Docker Compose for PostgreSQL
 
-```bash
-docker run -e POSTGRES_USER=petclinic -e POSTGRES_PASSWORD=petclinic -e POSTGRES_DB=petclinic -p 5432:5432 postgres:18.1
+## Project Structure
+
+Key directories and files:
+
 ```
-
-Further documentation is provided for [MySQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/mysql/petclinic_db_setup_mysql.txt)
-and [PostgreSQL](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources/db/postgres/petclinic_db_setup_postgres.txt).
-
-Instead of vanilla `docker` you can also use the provided `docker-compose.yml` file to start the database containers. Each one has a service named after the Spring profile:
-
-```bash
-docker compose up mysql
+spring-petclinic/
+├── src/main/java/org/springframework/samples/petclinic/
+│   ├── featureflag/          # Feature flag system implementation
+│   │   ├── annotation/       # @FeatureToggle annotation
+│   │   ├── aspect/           # AOP interceptor
+│   │   ├── controller/       # REST API
+│   │   ├── domain/           # FeatureFlag entity
+│   │   ├── dto/              # Request/Response DTOs
+│   │   ├── repository/       # JPA repository
+│   │   └── service/          # Business logic
+│   ├── owner/                # Owner, Pet, and Visit controllers
+│   ├── vet/                  # Veterinarian management
+│   └── system/               # System configuration
+├── src/main/resources/
+│   ├── db/                   # Database initialization scripts
+│   ├── static/               # CSS, JavaScript, images
+│   └── templates/            # Thymeleaf HTML templates
+└── src/test/                 # Unit and integration tests
 ```
-
-or
-
-```bash
-docker compose up postgres
-```
-
-## Test Applications
-
-At development time we recommend you use the test applications set up as `main()` methods in `PetClinicIntegrationTests` (using the default H2 database and also adding Spring Boot Devtools), `MySqlTestApplication` and `PostgresIntegrationTests`. These are set up so that you can run the apps in your IDE to get fast feedback and also run the same classes as integration tests against the respective database. The MySql integration tests use Testcontainers to start the database in a Docker container, and the Postgres tests use Docker Compose to do the same thing.
-
-## Compiling the CSS
-
-There is a `petclinic.css` in `src/main/resources/static/resources/css`. It was generated from the `petclinic.scss` source, combined with the [Bootstrap](https://getbootstrap.com/) library. If you make changes to the `scss`, or upgrade Bootstrap, you will need to re-compile the CSS resources using the Maven profile "css", i.e. `./mvnw package -P css`. There is no build profile for Gradle to compile the CSS.
-
-## Working with Petclinic in your IDE
-
-### Prerequisites
-
-The following items should be installed in your system:
-
-- Java 17 or newer (full JDK, not a JRE)
-- [Git command line tool](https://help.github.com/articles/set-up-git)
-- Your preferred IDE
-  - Eclipse with the m2e plugin. Note: when m2e is available, there is a m2 icon in `Help -> About` dialog. If m2e is
-  not there, follow the installation process [here](https://www.eclipse.org/m2e/)
-  - [Spring Tools Suite](https://spring.io/tools) (STS)
-  - [IntelliJ IDEA](https://www.jetbrains.com/idea/)
-  - [VS Code](https://code.visualstudio.com)
-
-### Steps
-
-1. On the command line run:
-
-    ```bash
-    git clone https://github.com/spring-projects/spring-petclinic.git
-    ```
-
-1. Inside Eclipse or STS:
-
-    Open the project via `File -> Import -> Maven -> Existing Maven project`, then select the root directory of the cloned repo.
-
-    Then either build on the command line `./mvnw generate-resources` or use the Eclipse launcher (right-click on project and `Run As -> Maven install`) to generate the CSS. Run the application's main method by right-clicking on it and choosing `Run As -> Java Application`.
-
-1. Inside IntelliJ IDEA:
-
-    In the main menu, choose `File -> Open` and select the Petclinic [pom.xml](pom.xml). Click on the `Open` button.
-
-    - CSS files are generated from the Maven build. You can build them on the command line `./mvnw generate-resources` or right-click on the `spring-petclinic` project then `Maven -> Generates sources and Update Folders`.
-
-    - A run configuration named `PetClinicApplication` should have been created for you if you're using a recent Ultimate version. Otherwise, run the application by right-clicking on the `PetClinicApplication` main class and choosing `Run 'PetClinicApplication'`.
-
-1. Navigate to the Petclinic
-
-    Visit [http://localhost:8080](http://localhost:8080) in your browser.
-
-## Looking for something in particular?
-
-|Spring Boot Configuration | Class or Java property files  |
-|--------------------------|---|
-|The Main Class | [PetClinicApplication](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java/org/springframework/samples/petclinic/PetClinicApplication.java) |
-|Properties Files | [application.properties](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/resources) |
-|Caching | [CacheConfiguration](https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java) |
-
-## Interesting Spring Petclinic branches and forks
-
-The Spring Petclinic "main" branch in the [spring-projects](https://github.com/spring-projects/spring-petclinic)
-GitHub org is the "canonical" implementation based on Spring Boot and Thymeleaf. There are
-[quite a few forks](https://spring-petclinic.github.io/docs/forks.html) in the GitHub org
-[spring-petclinic](https://github.com/spring-petclinic). If you are interested in using a different technology stack to implement the Pet Clinic, please join the community there.
-
-## Interaction with other open-source projects
-
-One of the best parts about working on the Spring Petclinic application is that we have the opportunity to work in direct contact with many Open Source projects. We found bugs/suggested improvements on various topics such as Spring, Spring Data, Bean Validation and even Eclipse! In many cases, they've been fixed/implemented in just a few days.
-Here is a list of them:
-
-| Name | Issue |
-|------|-------|
-| Spring JDBC: simplify usage of NamedParameterJdbcTemplate | [SPR-10256](https://github.com/spring-projects/spring-framework/issues/14889) and [SPR-10257](https://github.com/spring-projects/spring-framework/issues/14890) |
-| Bean Validation / Hibernate Validator: simplify Maven dependencies and backward compatibility |[HV-790](https://hibernate.atlassian.net/browse/HV-790) and [HV-792](https://hibernate.atlassian.net/browse/HV-792) |
-| Spring Data: provide more flexibility when working with JPQL queries | [DATAJPA-292](https://github.com/spring-projects/spring-data-jpa/issues/704) |
 
 ## Contributing
 
-The [issue tracker](https://github.com/spring-projects/spring-petclinic/issues) is the preferred channel for bug reports, feature requests and submitting pull requests.
+This is a sample application for demonstration purposes. If you find issues or have suggestions:
 
-For pull requests, editor preferences are available in the [editor config](.editorconfig) for easy use in common text editors. Read more and download plugins at <https://editorconfig.org>. All commits must include a __Signed-off-by__ trailer at the end of each commit message to indicate that the contributor agrees to the Developer Certificate of Origin.
-For additional details, please refer to the blog post [Hello DCO, Goodbye CLA: Simplifying Contributions to Spring](https://spring.io/blog/2025/01/06/hello-dco-goodbye-cla-simplifying-contributions-to-spring).
+1. Check the [issue tracker](https://github.com/spring-projects/spring-petclinic/issues)
+2. Submit a pull request with your improvements
+
+All commits must include a **Signed-off-by** trailer to indicate agreement with the Developer Certificate of Origin. See [this blog post](https://spring.io/blog/2025/01/06/hello-dco-goodbye-cla-simplifying-contributions-to-spring) for details.
+
+## Additional Resources
+
+- [Spring Boot Documentation](https://spring.io/projects/spring-boot)
+- [Spring Data JPA](https://spring.io/projects/spring-data-jpa)
+- [Thymeleaf](https://www.thymeleaf.org/)
+- [Spring PetClinic Forks](https://spring-petclinic.github.io/docs/forks.html) - Implementations using different tech stacks
 
 ## License
 

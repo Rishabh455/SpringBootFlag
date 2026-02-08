@@ -25,7 +25,8 @@ import org.springframework.context.annotation.ImportRuntimeHints;
  *
  * @author Dave Syer
  */
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = { "org.springframework.samples.petclinic",
+		"org.springframework.samples.petclinic.featureflag" })
 @ImportRuntimeHints(PetClinicRuntimeHints.class)
 public class PetClinicApplication {
 

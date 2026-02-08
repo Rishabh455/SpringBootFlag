@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.samples.petclinic.featureflag.annotation.FeatureToggle;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
@@ -96,6 +97,7 @@ class PetController {
 	}
 
 	@GetMapping("/pets/new")
+	@FeatureToggle("add-pet-feature")
 	public String initCreationForm(Owner owner, ModelMap model) {
 		Pet pet = new Pet();
 		owner.addPet(pet);
@@ -103,6 +105,7 @@ class PetController {
 	}
 
 	@PostMapping("/pets/new")
+	@FeatureToggle("add-pet-feature")
 	public String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,
 			RedirectAttributes redirectAttributes) {
 

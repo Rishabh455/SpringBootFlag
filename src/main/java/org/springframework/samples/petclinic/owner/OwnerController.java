@@ -52,8 +52,11 @@ class OwnerController {
 
 	private final OwnerRepository owners;
 
-	public OwnerController(OwnerRepository owners) {
+	private final OwnerSearchService ownerSearchService;
+
+	public OwnerController(OwnerRepository owners, OwnerSearchService ownerSearchService) {
 		this.owners = owners;
+		this.ownerSearchService = ownerSearchService;
 	}
 
 	@InitBinder
@@ -130,7 +133,7 @@ class OwnerController {
 	private Page<Owner> findPaginatedForOwnersLastName(int page, String lastname) {
 		int pageSize = 5;
 		Pageable pageable = PageRequest.of(page - 1, pageSize);
-		return owners.findByLastNameStartingWith(lastname, pageable);
+		return ownerSearchService.findByLastNameStartingWith(lastname, pageable);
 	}
 
 	@GetMapping("/owners/{ownerId}/edit")
